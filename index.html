@@ -7,6 +7,24 @@
   <meta name="screen-orientation" content="portrait" />
   <meta name="x5-orientation" content="portrait" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="霓虹飞行" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png?v=20261125" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+  <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="assets/launch-640x1136.png" />
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="assets/launch-750x1334.png" />
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/launch-1242x2208.png" />
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/launch-1125x2436.png" />
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="assets/launch-828x1792.png" />
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/launch-1242x2688.png" />
+  <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/launch-1170x2532.png" />
+  <link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/launch-1284x2778.png" />
+  <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/launch-1179x2556.png" />
+  <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/launch-1290x2796.png" />
+  <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/launch-1206x2622.png" />
+  <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/launch-1320x2868.png" />
+  <link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/launch-1260x2736.png" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>NEON FLIGHT</title>
   <style>
@@ -23,6 +41,20 @@
     }
 
     * { box-sizing: border-box; }
+
+    #launchCover {
+      position: fixed; inset: 0; z-index: 1000; background: #07111f;
+      background-image: linear-gradient(#102438 1px, transparent 1px), linear-gradient(90deg, #102438 1px, transparent 1px);
+      background-size: 10vw 10vw; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+      animation: launch-dismiss .35s ease 1.4s forwards;
+    }
+    #launchCover img { width: min(60vw, 260px); height: auto; margin-top: -14vh; }
+    #launchCover h2 { color: #43e4f2; font-size: clamp(26px, 8vw, 38px); letter-spacing: .07em; margin: 28px 0 14px; }
+    #launchCover .launch-tagline { color: #b6f45c; font-size: 10px; letter-spacing: .16em; }
+    #launchCover .studio-credit { position: absolute; bottom: max(12vh, env(safe-area-inset-bottom)); color: #9bb4c7; font-size: clamp(11px, 3vw, 14px); letter-spacing: .04em; }
+    @keyframes launch-dismiss { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+    @media (prefers-reduced-motion: reduce) { #launchCover { animation-duration: .01s; } }
 
     html, body {
       width: 100%;
@@ -320,6 +352,12 @@
   </style>
 </head>
 <body>
+  <div id="launchCover" aria-hidden="true">
+    <img src="assets/icon-512.png" alt="" width="512" height="512" />
+    <h2>NEON FLIGHT</h2>
+    <div class="launch-tagline">BREAK / GROW / SURVIVE</div>
+    <p class="studio-credit">本游戏由找网吧游戏工作室制作</p>
+  </div>
   <div id="app">
     <canvas id="game" width="480" height="800" aria-label="霓虹飞机射击游戏"></canvas>
 
@@ -1485,6 +1523,9 @@
       if (launchParams.has('autostart')) startGame('solo');
       else if (launchParams.has('shop')) { renderShop(); ui.shop.classList.add('active'); }
       requestAnimationFrame(frame);
+      // CSS also dismisses this cover if game initialization fails.
+      const launchCover = document.querySelector('#launchCover');
+      if (launchCover) launchCover.addEventListener('animationend', () => launchCover.remove(), { once: true });
     })();
   </script>
 </body>
