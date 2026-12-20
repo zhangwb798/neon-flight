@@ -433,7 +433,7 @@
           <p>玩家可通过清除该游戏的站点数据删除本地存档。若需访问、更正、删除平台账号相关信息或提出隐私问题，请通过 TapTap 游戏详情页所示的开发者联系渠道联系我们。</p>
           <h3>五、未成年人保护</h3>
           <p>我们遵守适用的未成年人保护与防沉迷要求。未成年人应在监护人指导下使用本游戏，并合理安排游戏时间。</p>
-          <div class="version">NEON FLIGHT · H5 版本 1.2.0</div>
+          <div class="version">NEON FLIGHT · H5 版本 1.3.0</div>
         </div>
         <button id="privacyBackButton" class="panel-back">返回</button>
       </section>
@@ -465,6 +465,7 @@
   </div>
 
   <script src="multiplayer.js"></script>
+  <script src="ads.js"></script>
   <script>
     (() => {
       'use strict';
@@ -571,7 +572,8 @@
       let bullets = [], enemies = [], particles = [], orbs = [], shockwaves = [];
       let keys = new Set(), pointer = { active: false, x: W / 2, y: H * .8 };
       let audioCtx = null, lastShotSound = 0, hudTimer = 0, activeVoices = 0;
-      let gameMode = 'solo', reviveUsed = false, revivePending = false, lastEarned = 0;
+      const MAX_REVIVES = 3;
+      let gameMode = 'solo', reviveCount = 0, revivePending = false, lastEarned = 0, runId = 0;
       let multiplayerClient = null, multiplayerStarted = false, multiplayerParticipants = 1;
       let localMultiplayerAlive = true, multiplayerResultShown = false, multiplayerStartTimer = 0;
       let enemySequence = 0;
@@ -715,6 +717,7 @@
       }
 
       function returnTitle() {
+        runId++;
         if (state === 'gameover' && gameMode === 'solo' && !runAwarded) finalizeRun();
         if (multiplayerClient) multiplayerClient.leaveRoom();
         state = 'title'; previousState = 'title';
@@ -771,7 +774,7 @@
 
       function startGame(mode = 'solo') {
         if (mode !== 'solo' && mode !== 'multiplayer') mode = 'solo';
-        gameMode = mode; ensureAudio(); reset(); reviveUsed = false;
+        runId++; gameMode = mode; ensureAudio(); reset(); reviveCount = 0;
         const preloadedUpgrade = mode === 'solo' ? applyConsumables() : false;
         runAwarded = false; state = 'playing';
         ui.title.classList.remove('active'); ui.gameOver.classList.remove('active');
@@ -1050,34 +1053,38 @@
         state = 'gameover'; feedback(12, 0);
         emit(player.x, player.y, shipColor(), 28, 220, .9, true);
         tone(110, .45, 'sawtooth', .055, -80);
-        const finalDeath = reviveUsed;
+        const finalDeath = reviveCount >= MAX_REVIVES;
         const earned = finalDeath ? finalizeRun() : calculateRunReward();
         ui.gameOver.querySelector('h2').textContent = '信号中断';
         ui.summary.innerHTML = `生存时间　${formatTime(elapsed)}<br>击碎目标　${player.kills}<br>最终等级　${player.level}<br><span style="color:${C.orange}">${finalDeath ? '◇ +' : '预计 ◇ +'}${earned} 能量晶体</span>`;
         ui.revive.hidden = finalDeath; ui.revive.disabled = false;
-        ui.revive.textContent = '观看广告复活';
-        ui.adStatus.textContent = finalDeath ? '本局复活次数已用完' : '每局限一次 · 联机模式不可用';
+        ui.revive.textContent = `观看广告复活（剩余 ${MAX_REVIVES - reviveCount} 次）`;
+        ui.adStatus.textContent = finalDeath ? '本局 3 次复活已用完' : '完整观看后复活 · 每局最多 3 次';
         setTimeout(() => ui.gameOver.classList.add('active'), 420);
       }
 
       async function requestRewardedRevive() {
-        if (gameMode !== 'solo' || reviveUsed || revivePending || state !== 'gameover') return;
+        if (gameMode !== 'solo' || reviveCount >= MAX_REVIVES || revivePending || state !== 'gameover') return;
+        const requestingRun = runId;
         revivePending = true; ui.revive.disabled = true; ui.revive.textContent = '广告准备中…';
-        ui.adStatus.textContent = 'TapTap 广告尚未开通，当前使用测试流程';
+        ui.adStatus.textContent = '正在加载激励视频，完整观看后复活';
         let rewarded = false;
         try {
           if (window.NeonFlightAds && typeof window.NeonFlightAds.showRewarded === 'function') {
             rewarded = await window.NeonFlightAds.showRewarded('revive');
           } else {
-            await new Promise(resolve => setTimeout(resolve, 1200));
-            rewarded = true;
+            ui.adStatus.textContent = '广告暂不可用，请稍后再试';
           }
         } catch (error) {
           ui.adStatus.textContent = '广告播放失败，请稍后再试';
         }
+        if (requestingRun !== runId || state !== 'gameover' || gameMode !== 'solo') return;
         revivePending = false;
-        if (!rewarded) { ui.revive.disabled = false; ui.revive.textContent = '观看广告复活'; return; }
-        reviveUsed = true; ui.gameOver.classList.remove('active'); state = 'playing';
+        if (rewarded !== true) {
+          ui.adStatus.textContent = window.NeonFlightAds?.lastError || '未完成广告观看，本次未消耗复活机会';
+          ui.revive.disabled = false; ui.revive.textContent = `观看广告复活（剩余 ${MAX_REVIVES - reviveCount} 次）`; return;
+        }
+        reviveCount++; ui.gameOver.classList.remove('active'); state = 'playing';
         enemies = enemies.filter(enemy => Math.hypot(enemy.x - player.x, enemy.y - player.y) > 190);
         bullets = []; player.shield = Math.max(1, player.shield);
         shockwaves.push({ x: player.x, y: player.y, r: 18, max: 180, life: .55, color: C.orange });
