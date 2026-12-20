@@ -6,6 +6,7 @@ function adapter(supported = true) {
   let callbacks = {}, destroyed = 0, loads = 0;
   const window = { tap: supported ? { createRewardedVideoAd(options) {
     assert.equal(options.orientation, 'portrait');
+    assert.equal(options.adUnitId, '1065042');
     return { onClose(fn) { callbacks.close = fn; }, onError(fn) { callbacks.error = fn; },
       load() { loads++; return Promise.resolve(); }, show() { return Promise.resolve(); }, destroy() { destroyed++; } };
   } } : undefined };

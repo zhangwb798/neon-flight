@@ -27,8 +27,8 @@
           finish(false, code === 1004 ? '暂时没有可用广告，请稍后再试' : '广告加载或播放失败，请稍后再试');
         }
         try {
-          // H5 host chooses the game's configured ad space; no manual adUnitId.
-          ad = window.tap.createRewardedVideoAd({ orientation: 'portrait' });
+          // Resolved from this app's live TapTap configuration, not a sample ID.
+          ad = window.tap.createRewardedVideoAd({ adUnitId: '1065042', orientation: 'portrait' });
           ad.onClose(result => finish(result?.isEnded === true,
             result?.isEnded === true ? '' : '完整观看广告后才能复活，本次未消耗机会'));
           ad.onError(fail);
